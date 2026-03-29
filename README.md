@@ -1,11 +1,9 @@
-# b-tree
+# B-Tree
 
-B-tree implementation.""".
-
-Zero dependencies. Python 3.8+.
+B-Tree — zero-dependency Python implementation.
 
 ## Usage
 
 ```bash
-python3 b_tree.py --help
+python3 b_tree.py
 ```
