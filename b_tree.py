@@ -1,56 +1,65 @@
-#!/usr/bin/env python3
-"""B-tree — balanced tree for databases and file systems."""
-import sys
+import argparse
 
 class BTreeNode:
-    def __init__(self, t, leaf=True):
-        self.t, self.leaf = t, leaf; self.keys = []; self.children = []
+    def __init__(self, leaf=True):
+        self.keys = []; self.children = []; self.leaf = leaf
 
 class BTree:
     def __init__(self, t=3):
-        self.t = t; self.root = BTreeNode(t)
-    def search(self, k, n=None):
-        n = n or self.root; i = 0
-        while i < len(n.keys) and k > n.keys[i]: i += 1
-        if i < len(n.keys) and n.keys[i] == k: return True
-        if n.leaf: return False
-        return self.search(k, n.children[i])
-    def insert(self, k):
-        r = self.root
-        if len(r.keys) == 2*self.t - 1:
-            s = BTreeNode(self.t, False); s.children.append(r)
-            self._split(s, 0); self.root = s
-        self._insert_nonfull(self.root, k)
+        self.root = BTreeNode(); self.t = t
+    def search(self, node, key):
+        i = 0
+        while i < len(node.keys) and key > node.keys[i]: i += 1
+        if i < len(node.keys) and key == node.keys[i]: return True
+        if node.leaf: return False
+        return self.search(node.children[i], key)
+    def insert(self, key):
+        root = self.root
+        if len(root.keys) == 2*self.t - 1:
+            new_root = BTreeNode(False); new_root.children.append(self.root)
+            self._split(new_root, 0); self.root = new_root
+        self._insert_nonfull(self.root, key)
     def _split(self, parent, i):
-        t = self.t; y = parent.children[i]
-        z = BTreeNode(t, y.leaf); z.keys = y.keys[t:]; y.keys = y.keys[:t-1]
-        mid = y.keys[t-1] if len(y.keys) >= t else z.keys.pop(0)
-        y.keys = y.keys[:t-1]
+        t = self.t; y = parent.children[i]; z = BTreeNode(y.leaf)
+        parent.keys.insert(i, y.keys[t-1])
+        parent.children.insert(i+1, z)
+        z.keys = y.keys[t:]; y.keys = y.keys[:t-1]
         if not y.leaf: z.children = y.children[t:]; y.children = y.children[:t]
-        parent.children.insert(i+1, z); parent.keys.insert(i, mid)
-    def _insert_nonfull(self, n, k):
-        i = len(n.keys) - 1
-        if n.leaf:
-            n.keys.append(k); n.keys.sort()
+    def _insert_nonfull(self, node, key):
+        i = len(node.keys) - 1
+        if node.leaf:
+            node.keys.append(0)
+            while i >= 0 and key < node.keys[i]: node.keys[i+1] = node.keys[i]; i -= 1
+            node.keys[i+1] = key
         else:
-            while i >= 0 and k < n.keys[i]: i -= 1
+            while i >= 0 and key < node.keys[i]: i -= 1
             i += 1
-            if len(n.children[i].keys) == 2*self.t - 1:
-                self._split(n, i)
-                if k > n.keys[i]: i += 1
-            self._insert_nonfull(n.children[i], k)
-    def inorder(self):
-        res = []; self._inorder(self.root, res); return res
-    def _inorder(self, n, res):
-        for i in range(len(n.keys)):
-            if not n.leaf: self._inorder(n.children[i], res)
-            res.append(n.keys[i])
-        if not n.leaf and n.children: self._inorder(n.children[-1], res)
+            if len(node.children[i].keys) == 2*self.t - 1:
+                self._split(node, i)
+                if key > node.keys[i]: i += 1
+            self._insert_nonfull(node.children[i], key)
+    def traverse(self):
+        result = []
+        def _trav(node):
+            for i, key in enumerate(node.keys):
+                if not node.leaf: _trav(node.children[i])
+                result.append(key)
+            if not node.leaf: _trav(node.children[-1])
+        _trav(self.root); return result
 
 def main():
-    bt = BTree(3)
-    for x in [10,20,5,6,12,30,7,17]: bt.insert(x)
-    print(f"Inorder: {bt.inorder()}")
-    print(f"Search 6: {bt.search(6)}, Search 15: {bt.search(15)}")
+    p = argparse.ArgumentParser(description="B-tree")
+    p.add_argument("--demo", action="store_true")
+    p.add_argument("-t", "--order", type=int, default=3)
+    args = p.parse_args()
+    if args.demo:
+        bt = BTree(args.order)
+        for v in [10, 20, 5, 6, 12, 30, 7, 17]:
+            bt.insert(v)
+        print(f"Traverse: {bt.traverse()}")
+        print(f"Search 6: {bt.search(bt.root, 6)}")
+        print(f"Search 15: {bt.search(bt.root, 15)}")
+    else: p.print_help()
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

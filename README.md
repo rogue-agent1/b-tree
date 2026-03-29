@@ -1,9 +1,9 @@
-# B-Tree
+# b-tree
 
-B-Tree — zero-dependency Python implementation.
+B-tree implementation (order configurable). Zero-dependency, single-file Python CLI.
 
 ## Usage
 
 ```bash
-python3 b_tree.py
+python3 b_tree.py --help
 ```
